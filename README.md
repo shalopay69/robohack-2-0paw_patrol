@@ -1,5 +1,7 @@
 # ROBOHACK 2.0 — Unitree Go1
 
+[Очный этап на физическом Go1](onsite/README.md)
+
 ## Сборка
 
 ```bash

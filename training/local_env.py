@@ -27,6 +27,9 @@ class LocalGo1:
         self.model.actuator_gainprm[:, :] = 0.0
         self.model.actuator_biasprm[:, :] = 0.0
         self.speed = speed
+        self.lateral_speed = 0.0
+        self.yaw_rate = 0.0
+        self.hold_command = np.column_stack((self.checker.home, np.tile([0., 0., 40., 2.], (12, 1))))
         self.frequency = frequency
         self.swing_height = swing_height
         self.stance_width = stance_width
@@ -50,16 +53,14 @@ class LocalGo1:
         self.fell = False
         self.start_x = None
         while self.data.time < self.hold_seconds:
-            self.step_physics(np.column_stack(
-                (self.checker.home, np.tile([0.0, 0.0, 40.0, 2.0], (12, 1)))
-            ))
+            self.step_physics(self.hold_command)
         self.first_policy_time = self.data.time
         return self.observe(np.zeros(12, dtype=np.float32))
 
     def observe(self, previous_action):
         return self.history.append(
             self.data.qpos[self.q], self.data.qvel[self.dq], self.data.qpos[3:7],
-            (self.speed, 0.0, 0.0), previous_action,
+            (self.speed, self.lateral_speed, self.yaw_rate), previous_action,
         )
 
     def step_physics(self, command):
@@ -80,16 +81,19 @@ class LocalGo1:
     def step(self, action):
         action = np.clip(action, -10.0, 10.0)
         self.command[:, 0] = joint_targets(action)
+        self.advance(self.command)
+        return self.observe(action)
+
+    def advance(self, command):
         self.control_index += 1
         end_time = self.first_policy_time + self.control_index * POLICY_PERIOD
         while self.data.time < end_time - 1e-9:
             if self.data.time >= self.next_safety - 1e-9:
                 stamp = round(self.data.time * 1e9)
-                self.safety.receive(self.command, stamp)
+                self.safety.receive(command, stamp)
                 self.active = self.safety.sample(stamp)
                 self.next_safety = self.data.time + 0.01
             self.step_physics(self.active)
-        return self.observe(action)
 
     @property
     def distance(self):

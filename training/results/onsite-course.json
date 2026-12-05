@@ -1,0 +1,197 @@
+[
+  {
+    "seed": 4700,
+    "stabilize_heading": false,
+    "track_course": true,
+    "phases": [
+      {
+        "phase": "straight",
+        "sim_s": 22,
+        "dx_m": 3.002,
+        "dy_m": -0.002,
+        "yaw_deg": -1.65,
+        "max_displacement_m": 3.002,
+        "max_center_offset_from_start_line_y_m": 0.04,
+        "reached": true,
+        "fell": false,
+        "max_foot_offset_m": 0.21,
+        "feet_within_corridor": true
+      },
+      {
+        "phase": "hold",
+        "sim_s": 1.02,
+        "dx_m": -0.033,
+        "dy_m": -0.008,
+        "yaw_deg": -1.03,
+        "max_displacement_m": 0.034,
+        "max_center_offset_from_start_line_y_m": 0.01,
+        "reached": true,
+        "fell": false
+      },
+      {
+        "phase": "turn",
+        "sim_s": 55.28,
+        "dx_m": -0.056,
+        "dy_m": 0.015,
+        "yaw_deg": 180.01,
+        "max_displacement_m": 0.061,
+        "max_center_offset_from_start_line_y_m": 0.051,
+        "reached": true,
+        "fell": false
+      },
+      {
+        "phase": "arc",
+        "sim_s": 28.32,
+        "dx_m": -2.914,
+        "dy_m": -1.342,
+        "yaw_deg": 52.18,
+        "max_displacement_m": 3.208,
+        "max_center_offset_from_start_line_y_m": 1.337,
+        "reached": true,
+        "fell": false,
+        "max_radial_error_m": 0.009
+      },
+      {
+        "phase": "finish_hold",
+        "sim_s": 2.02,
+        "dx_m": 0.013,
+        "dy_m": 0.028,
+        "yaw_deg": -1.97,
+        "max_displacement_m": 0.031,
+        "max_center_offset_from_start_line_y_m": 1.342,
+        "reached": true,
+        "fell": false
+      }
+    ]
+  },
+  {
+    "seed": 4700,
+    "stabilize_heading": false,
+    "track_course": false,
+    "phases": [
+      {
+        "phase": "straight",
+        "sim_s": 22.4,
+        "dx_m": 3.001,
+        "dy_m": -0.409,
+        "yaw_deg": -12.37,
+        "max_displacement_m": 3.029,
+        "max_center_offset_from_start_line_y_m": 0.409,
+        "reached": true,
+        "fell": false,
+        "max_foot_offset_m": 0.613,
+        "feet_within_corridor": false
+      },
+      {
+        "phase": "hold",
+        "sim_s": 1.02,
+        "dx_m": -0.029,
+        "dy_m": -0.002,
+        "yaw_deg": 0.16,
+        "max_displacement_m": 0.029,
+        "max_center_offset_from_start_line_y_m": 0.413,
+        "reached": true,
+        "fell": false
+      },
+      {
+        "phase": "turn",
+        "sim_s": 74.56,
+        "dx_m": 0.33,
+        "dy_m": 1.082,
+        "yaw_deg": 180.08,
+        "max_displacement_m": 1.133,
+        "max_center_offset_from_start_line_y_m": 0.671,
+        "reached": true,
+        "fell": false
+      },
+      {
+        "phase": "arc",
+        "sim_s": 28.58,
+        "dx_m": -3.303,
+        "dy_m": 0.497,
+        "yaw_deg": 10.97,
+        "max_displacement_m": 3.341,
+        "max_center_offset_from_start_line_y_m": 1.168,
+        "reached": true,
+        "fell": false,
+        "max_radial_error_m": 1.192
+      },
+      {
+        "phase": "finish_hold",
+        "sim_s": 2,
+        "dx_m": 0.033,
+        "dy_m": 0.006,
+        "yaw_deg": -0.46,
+        "max_displacement_m": 0.034,
+        "max_center_offset_from_start_line_y_m": 1.174,
+        "reached": true,
+        "fell": false
+      }
+    ]
+  },
+  {
+    "seed": 4701,
+    "stabilize_heading": false,
+    "track_course": true,
+    "phases": [
+      {
+        "phase": "straight",
+        "sim_s": 22,
+        "dx_m": 3.002,
+        "dy_m": -0.002,
+        "yaw_deg": -1.65,
+        "max_displacement_m": 3.002,
+        "max_center_offset_from_start_line_y_m": 0.039,
+        "reached": true,
+        "fell": false,
+        "max_foot_offset_m": 0.209,
+        "feet_within_corridor": true
+      },
+      {
+        "phase": "hold",
+        "sim_s": 1.02,
+        "dx_m": -0.033,
+        "dy_m": -0.008,
+        "yaw_deg": -1.03,
+        "max_displacement_m": 0.034,
+        "max_center_offset_from_start_line_y_m": 0.011,
+        "reached": true,
+        "fell": false
+      },
+      {
+        "phase": "turn",
+        "sim_s": 55.28,
+        "dx_m": -0.056,
+        "dy_m": 0.015,
+        "yaw_deg": 180.01,
+        "max_displacement_m": 0.061,
+        "max_center_offset_from_start_line_y_m": 0.05,
+        "reached": true,
+        "fell": false
+      },
+      {
+        "phase": "arc",
+        "sim_s": 28.32,
+        "dx_m": -2.914,
+        "dy_m": -1.342,
+        "yaw_deg": 52.18,
+        "max_displacement_m": 3.208,
+        "max_center_offset_from_start_line_y_m": 1.337,
+        "reached": true,
+        "fell": false,
+        "max_radial_error_m": 0.009
+      },
+      {
+        "phase": "finish_hold",
+        "sim_s": 2.02,
+        "dx_m": 0.013,
+        "dy_m": 0.028,
+        "yaw_deg": -1.97,
+        "max_displacement_m": 0.031,
+        "max_center_offset_from_start_line_y_m": 1.342,
+        "reached": true,
+        "fell": false
+      }
+    ]
+  }
+]

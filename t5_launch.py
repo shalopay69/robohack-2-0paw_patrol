@@ -17,8 +17,12 @@ def generate_launch_description():
     )
     processes = [
         ExecuteProcess(cmd=['python3', str(root / file)], output='screen')
-        for file in ('t4_node.py', 't5_map.py', 't5_aruco.py', 't5_goal.py', 't5_velocity_gate.py')
+        for file in ('t4_node.py', 't5_map.py', 't5_goal.py', 't5_velocity_gate.py')
     ]
+    processes.append(ExecuteProcess(
+        cmd=['python3', str(root / 't5_aruco.py'), '--ros-args', '-p', 'use_sim_time:=true'],
+        output='screen',
+    ))
     processes += [
         Node(package=package, executable=name, name=name, namespace=namespace, parameters=[params],
              remappings=[('cmd_vel', '/t5_cmd_vel_requested')], output='screen')

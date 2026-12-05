@@ -28,7 +28,7 @@ sim_id=$(docker run --pull=never -d --name "$sim_name" --network none \
     -e CYCLONEDDS_URI="file://$dds_path" \
     --mount "type=bind,src=$world,dst=/practice.world,readonly" \
     "$sim_image" ros2 launch go1_simulation go1_simulation.launch.py \
-    world:=/practice.world world_init_x:=0.50 world_init_y:=0.65 world_init_heading:=0.0 \
+    world:=/practice.world world_init_x:=0.50 world_init_y:=2.40 world_init_heading:=0.0 \
     gui:=false lockstep:=true lidar:=true rgbd_camera:=true unitree_cameras:=true)
 
 if ! docker exec "$sim_id" /bin/bash -c '
@@ -48,7 +48,7 @@ nav_id=$(docker run --pull=never -d --name "$nav_name" --network "container:$sim
 
 printf 'Simulation ready. Run this in another terminal for the start-to-bowl test:\n'
 printf 'docker exec %s /bin/bash -c %s\n' "$nav_name" \
-    "'source /opt/ros/humble/setup.bash; exec python3 /practice-tests/check_t5_course.py --x 7.0 --y -0.05 --sim-limit 1200'"
+    "'source /opt/ros/humble/setup.bash; exec python3 /practice-tests/check_t5_course.py --x 8.15 --y -1.75 --sim-limit 1200'"
 printf 'Ctrl+C stops the arena. Simulator logs: docker logs -f %s\n' "$sim_name"
 while [[ $(docker inspect -f '{{.State.Running}}' "$sim_id") == true ]] &&
       [[ $(docker inspect -f '{{.State.Running}}' "$nav_id") == true ]]; do

@@ -12,34 +12,38 @@ import numpy as np
 
 
 PIXELS_PER_METER = 100
-PLAN_MARGIN = 52
-PLAN_LENGTH, PLAN_WIDTH = 8.4, 3.6
+PLAN_MARGIN = 62
+PLAN_LENGTH, PLAN_WIDTH = 9.6, 3.6
 PATH_SAMPLE_PX = 5
 
-SPAWN = (0.50, 0.65)
-GOAL = (7.50, 0.60)
+SPAWN = (0.50, 2.40)
+GOAL = (8.65, 0.65)
 HOUSE_POSITIONS = {
     "reference": {},
     "center-blocked": {
-        "house_green": (4.65, 1.65), "house_tan": (4.85, 2.85),
-        "house_gable": (5.95, 1.75), "house_pink": (6.45, 2.65),
+        "house_green": (5.30, 1.10), "house_tan": (5.55, 2.90),
+        "house_gable": (6.70, 1.72), "house_pink": (7.52, 2.60),
     },
     "exit-shift": {
-        "house_green": (4.55, 2.55), "house_tan": (4.75, 0.85),
-        "house_gable": (6.15, 2.65), "house_pink": (6.35, 1.30),
+        "house_green": (5.65, 2.65), "house_tan": (5.35, 0.80),
+        "house_gable": (7.30, 2.46), "house_pink": (7.62, 1.36),
     },
+}
+HOUSE_COLORS = {
+    "house_green": (134, 168, 126), "house_tan": (142, 183, 217),
+    "house_gable": (144, 139, 195), "house_pink": (166, 142, 196),
 }
 # Surface offsets and outward normals are in the owning model's frame.
 MARKERS = (
-    ("south", (-3.50, 0.020), (0, 1), 0.26),
-    ("first_baffle", (0.00, 0.020), (0, 1), 0.26),
-    ("north_corridor", (-0.10, -0.020), (0, -1), 0.26),
-    ("second_baffle", (0.10, -0.020), (0, -1), 0.26),
-    ("third_baffle", (0.05, 0.020), (0, 1), 0.26),
-    ("north_court", (-0.45, -0.020), (0, -1), 0.27),
-    ("court_end", (0.40, 0.020), (0, 1), 0.27),
+    ("curtain_side", (-3.50, -0.020), (0, -1), 0.26),
+    ("curtain_side", (-0.75, -0.020), (0, -1), 0.26),
+    ("approach_side", (0.90, 0.020), (0, 1), 0.26),
+    ("court_entry_baffle", (0.65, 0.020), (0, 1), 0.26),
+    ("finish_spur", (0.10, -0.020), (0, -1), 0.26),
+    ("curtain_side", (1.65, -0.020), (0, -1), 0.27),
+    ("court_side", (0.40, 0.020), (0, 1), 0.27),
     ("house_green", (0.00, -0.225), (0, -1), 0.29),
-    ("house_pink", (0.240, 0.00), (1, 0), 0.29),
+    ("house_pink", (-0.240, 0.00), (-1, 0), 0.29),
 )
 PANEL = 0.18
 DICTIONARY = cv2.aruco.DICT_4X4_50
@@ -100,24 +104,38 @@ def layout_image(tree):
     def pixel(x, y):
         return round(margin + x * scale), round(height - margin - y * scale)
 
-    plan = np.full((height, width, 3), (246, 245, 240), dtype=np.uint8)
+    def corners(x, y, w, h, yaw):
+        points = [(x + u * cos(yaw) - v * sin(yaw), y + u * sin(yaw) + v * cos(yaw))
+                  for u, v in [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)]]
+        return np.array([pixel(u, v) for u, v in points], dtype=np.int32)
+
+    plan = np.full((height, width, 3), (236, 234, 229), dtype=np.uint8)
     occupied = np.zeros((height, width), dtype=np.uint8)
+    for x, y, w, h in [(2.1, 2.4, 4.2, 2.4), (6.3, 1.8, 4.2, 3.6), (9.0, 0.66, 1.2, 1.32)]:
+        cv2.fillConvexPoly(plan, corners(x, y, w, h, 0), (248, 247, 241))
+    band = world.find("model[@name='court_tile_band']")
+    band_x, band_y, *_ = map(float, band.findtext("pose").split())
+    band_w, band_h, _ = map(float, band.findtext("link/visual/geometry/box/size").split())
+    cv2.fillConvexPoly(plan, corners(band_x, band_y, band_w, band_h, 0), (191, 186, 183))
     for x in np.arange(0, PLAN_LENGTH + 0.01, 0.6):
-        cv2.line(plan, pixel(x, 0), pixel(x, PLAN_WIDTH), (220, 218, 210), 1)
+        cv2.line(plan, pixel(x, 0), pixel(x, PLAN_WIDTH), (218, 216, 208), 1)
     for y in np.arange(0, PLAN_WIDTH + 0.01, 0.6):
-        cv2.line(plan, pixel(0, y), pixel(PLAN_LENGTH, y), (220, 218, 210), 1)
+        cv2.line(plan, pixel(0, y), pixel(PLAN_LENGTH, y), (218, 216, 208), 1)
 
     for model in world.findall("model"):
         x, y, _, _, _, yaw = map(float, model.findtext("pose").split())
-        for collision in model.findall("link/collision"):
+        for collision in reversed(model.findall("link/collision")):
             size = collision.findtext("geometry/box/size")
             if size:
                 w, h, _ = map(float, size.split())
-                corners = [pixel(x + u * cos(yaw) - v * sin(yaw), y + u * sin(yaw) + v * cos(yaw))
-                           for u, v in [(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)]]
-                color = (155, 176, 195) if model.get("name").startswith("house_") else (78, 113, 48)
-                cv2.fillConvexPoly(plan, np.array(corners, dtype=np.int32), color)
-                cv2.fillConvexPoly(occupied, np.array(corners, dtype=np.int32), 255)
+                u, v, *_ = map(float, collision.findtext("pose").split())
+                polygon = corners(x + u * cos(yaw) - v * sin(yaw), y + u * sin(yaw) + v * cos(yaw),
+                                  w, h, yaw)
+                if collision.get("name") == "base":
+                    cv2.fillConvexPoly(plan, polygon, (105, 142, 80))
+                else:
+                    cv2.fillConvexPoly(plan, polygon, HOUSE_COLORS.get(model.get("name"), (63, 105, 37)))
+                cv2.fillConvexPoly(occupied, polygon, 255)
             else:
                 radius = float(collision.findtext("geometry/cylinder/radius"))
                 cv2.circle(plan, pixel(x, y), round(radius * scale), (177, 166, 130), -1)
@@ -137,7 +155,7 @@ def layout_image(tree):
         cv2.putText(plan, label, (center[0]-19, center[1]+24), cv2.FONT_HERSHEY_SIMPLEX, .43, color, 1)
     cv2.putText(plan, "Go1 practice arena  |  grid: 0.60 m  |  arrows: camera-facing marker normals",
                 (margin, 31), cv2.FONT_HERSHEY_SIMPLEX, .53, (57, 57, 57), 1, cv2.LINE_AA)
-    cv2.putText(plan, "Photo-based approximation", (margin, height-21), cv2.FONT_HERSHEY_SIMPLEX,
+    cv2.putText(plan, "Video-based approximation  |  finish bowl is the blue-gray circle", (margin, height-21), cv2.FONT_HERSHEY_SIMPLEX,
                 .45, (71, 71, 71), 1, cv2.LINE_AA)
     return plan, occupied, pixel
 

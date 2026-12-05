@@ -35,15 +35,15 @@ HOUSE_COLORS = {
 }
 # Surface offsets and outward normals are in the owning model's frame.
 MARKERS = (
-    ("curtain_side", (-3.50, -0.020), (0, -1), 0.26),
-    ("curtain_side", (-0.75, -0.020), (0, -1), 0.26),
-    ("approach_side", (0.90, 0.020), (0, 1), 0.26),
-    ("court_entry_baffle", (0.65, 0.020), (0, 1), 0.26),
+    ("curtain_side", (-2.35, -0.020), (0, -1), 0.26),
+    ("curtain_side", (-0.67, -0.020), (0, -1), 0.26),
+    ("approach_side", (-0.74, 0.020), (0, 1), 0.26),
+    ("court_entry_baffle", (0.56, 0.020), (0, 1), 0.26),
     ("finish_spur", (0.10, -0.020), (0, -1), 0.26),
-    ("curtain_side", (1.65, -0.020), (0, -1), 0.27),
-    ("court_side", (0.40, 0.020), (0, 1), 0.27),
+    ("court_end", (-0.72, -0.020), (0, -1), 0.27),
+    ("court_side", (0.38, 0.020), (0, 1), 0.27),
     ("house_green", (0.00, -0.225), (0, -1), 0.29),
-    ("house_pink", (-0.240, 0.00), (-1, 0), 0.29),
+    ("house_pink", (0.00, 0.225), (0, 1), 0.29),
 )
 PANEL = 0.18
 DICTIONARY = cv2.aruco.DICT_4X4_50

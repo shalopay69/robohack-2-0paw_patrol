@@ -131,7 +131,7 @@ def layout_image(tree):
                 u, v, *_ = map(float, collision.findtext("pose").split())
                 polygon = corners(x + u * cos(yaw) - v * sin(yaw), y + u * sin(yaw) + v * cos(yaw),
                                   w, h, yaw)
-                if collision.get("name") == "base":
+                if collision.get("name").startswith("base"):
                     cv2.fillConvexPoly(plan, polygon, (105, 142, 80))
                 else:
                     cv2.fillConvexPoly(plan, polygon, HOUSE_COLORS.get(model.get("name"), (63, 105, 37)))

@@ -11,7 +11,7 @@ from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Imu, LaserScan
 from tf2_msgs.msg import TFMessage
 
-from t4_odometry import LidarOdometry, orientation_matrix, relative_orientation, unit_quaternion
+from t4_odometry import LIDAR_OFFSET, LidarOdometry, orientation_matrix, relative_orientation, unit_quaternion
 
 
 PUBLISH_PERIOD = 0.025
@@ -30,9 +30,11 @@ def vector(value):
 
 
 class OdometryNode(Node):
-    def __init__(self):
-        super().__init__('go1_t4_odometry', parameter_overrides=[Parameter('use_sim_time', value=True)])
-        self.estimator = LidarOdometry()
+    def __init__(self, use_sim_time=True):
+        super().__init__('go1_t4_odometry', parameter_overrides=[Parameter('use_sim_time', value=use_sim_time)])
+        lidar_offset = self.declare_parameter('lidar_offset', LIDAR_OFFSET.tolist()).value
+        self.estimator = LidarOdometry(lidar_offset)
+        self.use_sim_time = use_sim_time
         self.imu = deque(maxlen=128)
         self.last_publish_ns = -1
         self.odom = self.create_publisher(Odometry, '/odom', 10)
@@ -76,6 +78,10 @@ class OdometryNode(Node):
             return
         now_seconds = now.nanoseconds / 1_000_000_000
         imu_stamp, imu_orientation, angular_velocity = self.imu[-1]
+        if not self.use_sim_time and (
+            now_seconds - self.estimator.last_stamp > 0.30 or now_seconds - imu_stamp > MAX_VELOCITY_AGE
+        ):
+            return
         quaternion = relative_orientation(imu_orientation, self.estimator.origin_yaw)
         odometry = Odometry()
         odometry.header.stamp = now.to_msg()
@@ -107,9 +113,9 @@ class OdometryNode(Node):
         self.last_publish_ns = now.nanoseconds
 
 
-def main():
+def main(use_sim_time=True):
     rclpy.init()
-    node = OdometryNode()
+    node = OdometryNode(use_sim_time)
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):

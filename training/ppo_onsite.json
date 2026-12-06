@@ -1,0 +1,22 @@
+{
+  "seed": 20261205,
+  "speed_mps": 0.4,
+  "course_commands": [[0.4, 0.0], [0.0, 0.4], [0.35, 0.1]],
+  "course_tracking_window": 0.24,
+  "course_yaw_weight": 7.5,
+  "course_radial_weight": 3.0,
+  "iterations": 14,
+  "episodes_per_iteration": 6,
+  "episode_sim_seconds": 18.0,
+  "epochs": 4,
+  "batch_size": 256,
+  "actor_lr": 0.00035,
+  "critic_lr": 0.0005,
+  "action_std": 0.09,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "clip_range": 0.15,
+  "anchor_weight": 0.2,
+  "validation_seed": 7100,
+  "validation_episodes": 3
+}

@@ -36,7 +36,7 @@ def relative_orientation(quaternion, origin_yaw):
     return np.array([c * x - s * y, c * y + s * x, c * z + s * w, c * w - s * z])
 
 
-def scan_lines(ranges, angle_min, angle_step, range_min, range_max, rotation):
+def scan_lines(ranges, angle_min, angle_step, range_min, range_max, rotation, lidar_offset=LIDAR_OFFSET):
     limits = (angle_min, angle_step, range_min, range_max)
     if len(ranges) < 24 or angle_step <= 0 or not np.isfinite(limits).all():
         return np.empty((0, 2)), np.empty((0, 2))
@@ -49,7 +49,7 @@ def scan_lines(ranges, angle_min, angle_step, range_min, range_max, rotation):
     points = (distance[:, None] * directions) @ rotation[:, :2].T
     # Exclude beams likely to hit the ground when the trunk rolls or pitches.
     valid &= points[:, 2] > -0.26
-    flat = points[:, :2] + (rotation @ LIDAR_OFFSET)[:2]
+    flat = points[:, :2] + (rotation @ lidar_offset)[:2]
 
     # Nearby rays on a continuous surface provide a local line and its normal.
     half_window = max(2, round(0.035 / angle_step))
@@ -72,7 +72,10 @@ def scan_lines(ranges, angle_min, angle_step, range_min, range_max, rotation):
 class LidarOdometry:
     """Track horizontal trunk motion against recent scan keyframes."""
 
-    def __init__(self):
+    def __init__(self, lidar_offset=LIDAR_OFFSET):
+        self.lidar_offset = np.asarray(lidar_offset, dtype=float)
+        if self.lidar_offset.shape != (3,) or not np.isfinite(self.lidar_offset).all():
+            raise ValueError('lidar_offset must contain three finite coordinates')
         self.position = np.zeros(2)
         self.velocity = np.zeros(2)
         self.origin_yaw = None
@@ -128,7 +131,9 @@ class LidarOdometry:
         yaw = heading(quaternion)
         initial_yaw = yaw if self.origin_yaw is None else self.origin_yaw
         rotation = orientation_matrix(relative_orientation(quaternion, initial_yaw))
-        points, normals = scan_lines(ranges, angle_min, angle_step, range_min, range_max, rotation)
+        points, normals = scan_lines(
+            ranges, angle_min, angle_step, range_min, range_max, rotation, self.lidar_offset,
+        )
         if len(points) < 35:
             return False
         if self.reference is None:

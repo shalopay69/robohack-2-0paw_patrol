@@ -1,4 +1,5 @@
-from math import atan2, isfinite, remainder, tau
+import json
+from math import atan2, cos, isfinite, remainder, sin, tau
 from pathlib import Path
 
 import numpy as np
@@ -27,8 +28,14 @@ def yaw(q):
 
 
 class GoalServer(Node):
-    def __init__(self):
-        super().__init__('go1_t5_goal', parameter_overrides=[Parameter('use_sim_time', value=True)])
+    def __init__(self, use_sim_time=True):
+        super().__init__('go1_t5_goal', parameter_overrides=[Parameter('use_sim_time', value=use_sim_time)])
+        self.inspection_poses = json.loads(self.declare_parameter('inspection_poses', '[]').value)
+        if (not isinstance(self.inspection_poses, list)
+                or any(not isinstance(p, list) or len(p) != 3 or not all(
+                    isinstance(value, (float, int)) and isfinite(value) for value in p
+                ) for p in self.inspection_poses)):
+            raise ValueError('inspection_poses must contain [x, y, yaw] triples in map coordinates')
         self.group = ReentrantCallbackGroup()
         self.buffer = Buffer(node=self)
         self.listener = TransformListener(self.buffer, self)
@@ -124,6 +131,23 @@ class GoalServer(Node):
         self.pending = None
         return result.status == GoalStatus.STATUS_SUCCEEDED
 
+    async def inspect(self, handle, feedback):
+        for x, y, angle in self.inspection_poses:
+            if handle.is_cancel_requested:
+                return
+            goal = NavigateToPose.Goal()
+            goal.pose.header.frame_id = 'map'
+            goal.pose.pose.position.x, goal.pose.pose.position.y = float(x), float(y)
+            goal.pose.pose.orientation.z, goal.pose.pose.orientation.w = sin(angle / 2), cos(angle / 2)
+            self.pending = await self.client.send_goal_async(goal, feedback_callback=feedback)
+            if self.pending.accepted:
+                if handle.is_cancel_requested:
+                    await self.pending.cancel_goal_async()
+                result = await self.pending.get_result_async()
+                if result.status == GoalStatus.STATUS_SUCCEEDED:
+                    await self.wait_for_scan()
+            self.pending = None
+
     async def execute(self, handle):
         target_pose = handle.request.pose.pose
         target = np.array([target_pose.position.x, target_pose.position.y])
@@ -141,6 +165,7 @@ class GoalServer(Node):
             handle.publish_feedback(message)
 
         try:
+            await self.inspect(handle, feedback)
             for _ in range(45):
                 if handle.is_cancel_requested:
                     handle.canceled()
@@ -212,9 +237,9 @@ class GoalServer(Node):
         return NavigateToPose.Result()
 
 
-def main():
+def main(use_sim_time=True):
     rclpy.init()
-    node = GoalServer()
+    node = GoalServer(use_sim_time)
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):

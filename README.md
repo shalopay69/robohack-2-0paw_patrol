@@ -2,6 +2,8 @@
 
 [Очный этап на физическом Go1](onsite/README.md)
 
+[Передача проекта и состояние Go1](onsite/HANDOFF.md) · [Очное задание №2](onsite/TASK2.md)
+
 ## Сборка
 
 ```bash

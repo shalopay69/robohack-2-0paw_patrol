@@ -6,9 +6,10 @@ import numpy as np
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import CompressedImage, Image
-from std_msgs.msg import String
+from std_msgs.msg import Int32MultiArray, String
+from std_srvs.srv import Trigger
 
 
 CAMERAS = ('camera', 'camera_chin', 'camera_left', 'camera_right', 'camera_rearDown')
@@ -61,6 +62,12 @@ class ArucoNode(Node):
         ).value
         self.detector = Detector(dictionary)
         self.publisher = self.create_publisher(String, '/aruco/detections', 10)
+        self.totals = self.create_publisher(
+            Int32MultiArray, '/aruco/unique_ids', QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+        )
+        self.unique = set()
+        self.totals.publish(Int32MultiArray())
+        self.create_service(Trigger, '~/reset', self.reset)
         reliability = ReliabilityPolicy.BEST_EFFORT if compressed else ReliabilityPolicy.RELIABLE
         qos = QoSProfile(depth=1, reliability=reliability)
         self.last_frames = {}
@@ -82,6 +89,15 @@ class ArucoNode(Node):
         ids = self.detector.detect(gray)
         if ids:
             self.publisher.publish(String(data=json.dumps({'ids': ids}, separators=(',', ':'))))
+            if not self.unique.issuperset(ids):
+                self.unique.update(ids)
+                self.totals.publish(Int32MultiArray(data=sorted(self.unique)))
+
+    def reset(self, request, response):
+        self.unique.clear()
+        self.totals.publish(Int32MultiArray())
+        response.success = True
+        return response
 
 
 def main():

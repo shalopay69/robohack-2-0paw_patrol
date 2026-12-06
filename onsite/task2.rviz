@@ -1,0 +1,84 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: nav2_rviz_plugins/Navigation 2
+    Name: Navigation 2
+Visualization Manager:
+  Class: ''
+  Global Options:
+    Fixed Frame: map
+    Frame Rate: 20
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Arena
+      Enabled: true
+      Topic:
+        Value: /map
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/TF
+      Name: Localization
+      Enabled: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: LiDAR
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+      Style: Points
+    - Class: rviz_default_plugins/Map
+      Name: Global costmap
+      Enabled: true
+      Alpha: 0.30
+      Color Scheme: costmap
+      Topic:
+        Value: /t5_nav2/global_costmap/costmap
+        Durability Policy: Transient Local
+      Update Topic:
+        Value: /t5_nav2/global_costmap/costmap_updates
+    - Class: rviz_default_plugins/Map
+      Name: Local costmap
+      Enabled: true
+      Alpha: 0.50
+      Color Scheme: costmap
+      Topic:
+        Value: /t5_nav2/local_costmap/costmap
+        Durability Policy: Transient Local
+      Update Topic:
+        Value: /t5_nav2/local_costmap/costmap_updates
+    - Class: rviz_default_plugins/Path
+      Name: Nav2 plan
+      Enabled: true
+      Topic:
+        Value: /t5_nav2/plan
+    - Class: rviz_default_plugins/Image
+      Name: D435
+      Enabled: true
+      Topic:
+        Value: /task2_view/front
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/Image
+      Name: Left camera
+      Enabled: true
+      Topic:
+        Value: /task2_view/left
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/Image
+      Name: Right camera
+      Enabled: true
+      Topic:
+        Value: /task2_view/right
+        Reliability Policy: Best Effort
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/SetInitialPose
+      Topic:
+        Value: /initialpose
+    - Class: nav2_rviz_plugins/GoalTool
+  Transformation:
+    Current:
+      Class: rviz_default_plugins/TF
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Target Frame: map

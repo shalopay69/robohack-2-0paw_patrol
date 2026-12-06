@@ -11,6 +11,7 @@ from torch import nn
 from torch.distributions import Independent, Normal
 
 from t3_policy import WalkingPolicy
+from training.gait_objective import GaitObjective, heading
 from training.local_env import LocalGo1
 
 
@@ -24,13 +25,26 @@ def reward(env):
                  - 0.5 * yaw_cost - 4.0 * env.fell)
 
 
+def start_episode(env, cfg, episode, seed):
+    commands = cfg.get('course_commands')
+    if commands is None:
+        return env.reset(seed), reward
+    env.speed, env.yaw_rate = commands[episode % len(commands)]
+    history = env.reset(seed)
+    objective = GaitObjective(env.speed, env.yaw_rate, env.data.qpos[:2],
+                              heading(env.data.qpos[3:7]), window=cfg.get('course_tracking_window', 0.0),
+                              yaw_weight=cfg.get('course_yaw_weight', 3.5),
+                              radial_weight=cfg.get('course_radial_weight', 3.0))
+    return history, objective.measure
+
+
 def collect(env, policy, actor, critic, rng, cfg):
     batch = {key: [] for key in ('features', 'actions', 'advantages', 'returns')}
     metrics = []
     actor_w = actor.weight.detach().numpy()
     actor_b = actor.bias.detach().numpy()
-    for _ in range(cfg['episodes_per_iteration']):
-        history = env.reset(int(rng.integers(2**31)))
+    for episode in range(cfg['episodes_per_iteration']):
+        history, measure = start_episode(env, cfg, episode, int(rng.integers(2**31)))
         features, actions, rewards = [], [], []
         while not env.fell and env.data.time < cfg['episode_sim_seconds']:
             feature = policy.features(history)
@@ -39,7 +53,7 @@ def collect(env, policy, actor, critic, rng, cfg):
             history = env.step(action)
             features.append(feature)
             actions.append(action)
-            rewards.append(reward(env))
+            rewards.append(measure(env))
         with torch.no_grad():
             inputs = torch.from_numpy(np.vstack([*features, policy.features(history)]))
             values = critic(inputs).squeeze(-1).numpy()
@@ -64,11 +78,11 @@ def validation(env, policy, actor, cfg):
     weight = actor.weight.detach().numpy()
     bias = actor.bias.detach().numpy()
     for episode in range(cfg['validation_episodes']):
-        history = env.reset(cfg['validation_seed'] + episode)
+        history, measure = start_episode(env, cfg, episode, cfg['validation_seed'] + episode)
         total_reward = 0.0
         while not env.fell and env.data.time < cfg['episode_sim_seconds']:
             history = env.step(weight @ policy.features(history) + bias)
-            total_reward += reward(env)
+            total_reward += measure(env)
         metrics.append((total_reward, env.distance, env.fell))
     return summarize(metrics)
 
@@ -80,6 +94,8 @@ def summarize(metrics):
 
 
 def train(args, cfg):
+    if cfg.get('course_commands') == []:
+        raise ValueError('course_commands must contain at least one (speed, yaw rate) pair')
     torch.set_num_threads(1)
     torch.manual_seed(cfg['seed'])
     rng = np.random.default_rng(cfg['seed'])

@@ -100,6 +100,25 @@ D435 публикует `/camera/color/image_raw/compressed`. Проверьте
 В `/aruco/detections` каждое распознавание содержит `ids`, `camera_topic` и
 `stamp_ns`. Топик `/aruco/unique_ids` объединяет ID со всех трёх камер.
 
+## Запись карты при проходе с пульта
+
+На головном Jetson положите `run_task2_pult_survey.sh` и
+`record_task1_highstate.py` из каталога `onsite/` в `~/pow_patrol/`.
+Регистратор использует контейнер `paw-task2` в режиме `mode:=sensors`
+с каталогом `~/pow_patrol/bags`, смонтированным в `/bags`, и образ
+`go1-onsite-telemetry:latest`.
+
+```bash
+bash ~/pow_patrol/run_task2_pult_survey.sh
+```
+
+Начинайте проход штатным пультом после «МОЖНО НАЧИНАТЬ». Запись идёт
+до Enter в терминале после остановки. Во время прохода регистратор
+запрашивает HighState каждые 0,5 секунды. Архив содержит ROS bag с
+лидаром, трансформациями, метками и доступными камерами, а также
+`highstate.jsonl` с отметками времени головного Jetson, IMU, суставами,
+одометрией корпуса и данными пульта.
+
 ## Карта и проход
 
 1. Повторите запуск головного образа с `launch mode:=mapping enable_motion:=true`

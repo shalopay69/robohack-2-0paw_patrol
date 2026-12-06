@@ -17,9 +17,19 @@ BASE=registry.cookcloud.ru/base_images/ros2-base-humble-arm64:v1.0.1
 docker build --platform linux/arm64 --build-arg BASE_IMAGE="$BASE" \
   -f onsite/Dockerfile -t go1-onsite-telemetry:latest .
 docker build --platform linux/arm64 -f onsite/task2.Dockerfile -t paw-patrol/go1-task2:1 .
-docker build --platform linux/arm64 --build-arg BASE_IMAGE="$BASE" \
+docker build --platform linux/arm64 \
   -f onsite/side-camera.Dockerfile -t paw-patrol/go1-side-camera:1 .
 ```
+
+Для боковых камер используется образ организаторов
+`registry.cookcloud.ru/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0`
+с Unitree Camera SDK и OpenCV 4.1.1. При работе через локальный реестр
+задайте `--build-arg BASE_IMAGE=registry.lab.home.arpa/unitree_go1_hackathon/extra-humble-jetson-camera:v1.0.0`.
+Эти зависимости указаны в файле «Заметка по работе с камерой.md»
+в теме «Доп материалы по заданиям» Telegram-группы «Робохак версия 2.0».
+Для сборки нужен ARM64-хост или настроенная поддержка ARM64 в Docker.
+На ноутбуке без неё сборка завершилась на запуске Bash с `exec format error`.
+Доступ к физическому кадру проверен через нативную сборку SDK на платах.
 
 Для сети сохраняйте один командный `ROS_DOMAIN_ID`. На головном Jetson
 проверяли `88`, а адрес `eth0` был `192.168.123.200`. Если VLAN режет multicast,
@@ -61,10 +71,34 @@ docker run --rm --network host -e ROS_DOMAIN_ID -e DDS_INTERFACES=eth0 \
   -r "__node:=go1_${SIDE}_camera" -p "side:=$SIDE" -p "device_index:=$CAM_ID"
 ```
 
-На втором Jetson задайте `SIDE=right` и его `CAM_ID`. Бортовые камеры
-публикуют `/left_camera/image/compressed` и `/right_camera/image/compressed`.
+Для правой камеры задайте `SIDE=right` и её фактический `CAM_ID`.
+На выданном Go1 6 декабря 2026 года получены два JPEG 1856×800 через
+установленный Unitree Camera SDK с OpenCV 4.1.1:
+
+| Плата | Устройство | Позиция SDK | Что подтвердили |
+| --- | --- | --- | --- |
+| `192.168.123.14` | `/dev/video0` | 3 | Левая боковая камера |
+| `192.168.123.15` | `/dev/video0` | 5 | Нижняя камера, `rearDown` |
+
+На `.14` обнаружена одна камера USB. В штатной разводке правый модуль
+подключается к этой же плате и возвращает позицию SDK 4. Уточните
+подключение правого модуля у организаторов.
+[Схема камер Unitree](https://unitree-docs.readthedocs.io/en/latest/get_started/Go1_Edu.html)
+
+На платах `/dev/video0` занимал штатный `point_cloud_node`. Для тестовых
+кадров при неподвижном роботе оба процесса кратко остановили и восстановили.
+Пользователь имеет доступ к видеоустройству, а Docker на обеих платах
+возвращает отказ доступа к сокету. Установленный SDK находится в
+`~/Unitree/sdk/UnitreeCameraSdk`, OpenCV 4.1.1 — в `/usr/local`.
+
+Бортовые камеры публикуют `/left_camera/image/compressed` и
+`/right_camera/image/compressed`.
 D435 публикует `/camera/color/image_raw/compressed`. Проверьте согласованность
-часов всех трёх Jetson и появление реальных сообщений.
+часов всех трёх Jetson и появление реальных сообщений. Во время проверки
+часы обеих плат показывали декабрь 2021 года. Детектор отбрасывает кадры,
+отстающие от часов головного Jetson больше чем на 350 мс.
+В `/aruco/detections` каждое распознавание содержит `ids`, `camera_topic` и
+`stamp_ns`. Топик `/aruco/unique_ids` объединяет ID со всех трёх камер.
 
 ## Карта и проход
 

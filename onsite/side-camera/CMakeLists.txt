@@ -4,7 +4,7 @@ project(paw_patrol_side_camera)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
-find_package(OpenCV 4 REQUIRED COMPONENTS core imgproc imgcodecs)
+find_package(OpenCV 4.1.1 EXACT REQUIRED COMPONENTS core imgproc imgcodecs)
 
 set(UNITREE_CAMERA_SDK "/opt/UnitreecameraSDK" CACHE PATH "Official Go1 camera SDK")
 set(sdk_libraries "${UNITREE_CAMERA_SDK}/lib/arm64")

@@ -22,14 +22,22 @@ class Detector:
         if not dictionary_name.startswith('DICT_') or not isinstance(dictionary_id, int):
             raise ValueError(f'Unsupported ArUco dictionary: {dictionary_name}')
         self.dictionary = cv2.aruco.getPredefinedDictionary(dictionary_id)
-        self.parameters = cv2.aruco.DetectorParameters()
+        if hasattr(cv2.aruco, 'ArucoDetector'):
+            self.parameters = cv2.aruco.DetectorParameters()
+        else:
+            self.parameters = cv2.aruco.DetectorParameters_create()
         self.parameters.minMarkerPerimeterRate = 0.025
         self.parameters.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
         self.parameters.errorCorrectionRate = 0.5
-        self.detector = cv2.aruco.ArucoDetector(self.dictionary, self.parameters)
+        if hasattr(cv2.aruco, 'ArucoDetector'):
+            self.detect_markers = cv2.aruco.ArucoDetector(self.dictionary, self.parameters).detectMarkers
+        else:
+            self.detect_markers = partial(
+                cv2.aruco.detectMarkers, dictionary=self.dictionary, parameters=self.parameters,
+            )
 
     def detect(self, gray):
-        _, ids, _ = self.detector.detectMarkers(gray)
+        _, ids, _ = self.detect_markers(gray)
         return [] if ids is None else sorted({int(i) for i in ids.ravel()})
 
 
@@ -88,7 +96,8 @@ class ArucoNode(Node):
             return
         ids = self.detector.detect(gray)
         if ids:
-            self.publisher.publish(String(data=json.dumps({'ids': ids}, separators=(',', ':'))))
+            detection = {'ids': ids, 'camera_topic': topic, 'stamp_ns': stamp}
+            self.publisher.publish(String(data=json.dumps(detection, separators=(',', ':'))))
             if not self.unique.issuperset(ids):
                 self.unique.update(ids)
                 self.totals.publish(Int32MultiArray(data=sorted(self.unique)))
